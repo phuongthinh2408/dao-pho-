@@ -1,0 +1,1679 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dạo Phố Sài Gòn 3D - v24 (Nhân Vật & Xe Cộ Đẹp Giống Thật)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: #0b1120;
+      color: #f8fafc;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+    }
+    #game-container { position: relative; width: 100%; height: 100%; }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    .hud {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(8px);
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      font-size: 13.5px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+      z-index: 10;
+      white-space: nowrap;
+    }
+    .hud strong { color: #fbbf24; }
+    button.btn-primary {
+      background: #f59e0b;
+      color: #0f172a;
+      border: none;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button.btn-primary:hover { background: #fbbf24; }
+
+    .minimap {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      width: 265px;
+      background: rgba(15, 23, 42, 0.84);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 12px;
+      padding: 10px;
+      font-size: 11px;
+      color: #e2e8f0;
+      z-index: 10;
+    }
+    .badge-row { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+    .signal-pill, .way-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 10px;
+      background: #15803d;
+      color: #fff;
+    }
+    .signal-pill.yellow { background: #ca8a04; }
+    .signal-pill.red { background: #dc2626; }
+    .way-pill.oneway { background: #e2e8f0; color: #0f172a; }
+    .way-pill.twoway { background: #ca8a04; color: #fff; }
+    .bridge-pill { background: #0284c7; color: #fff; padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 10px; display: none; }
+    .bridge-pill.show { display: inline-block; }
+
+    .turn-banner {
+      position: absolute;
+      top: 112px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid #fbbf24;
+      color: #fef08a;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      display: none;
+      gap: 10px;
+      align-items: center;
+      z-index: 12;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+      white-space: nowrap;
+    }
+    .turn-banner.show { display: flex; }
+    .turn-opt { padding: 3px 10px; border-radius: 999px; cursor: pointer; background: rgba(255,255,255,0.12); }
+    .turn-opt.selected { background: #fbbf24; color: #0f172a; }
+
+    .route-pills {
+      position: absolute;
+      bottom: 14px;
+      right: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 5px;
+      max-width: 580px;
+      max-height: 115px;
+      overflow-y: auto;
+      z-index: 10;
+      padding: 4px;
+    }
+    .pill {
+      background: rgba(15, 23, 42, 0.82);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .pill.active {
+      background: #f59e0b;
+      color: #0f172a;
+      border-color: #f59e0b;
+      font-weight: 700;
+    }
+
+    .keys-ui {
+      position: absolute;
+      bottom: 14px;
+      left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      z-index: 10;
+      user-select: none;
+    }
+    .key-row { display: flex; gap: 4px; align-items: center; }
+    .key {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background: rgba(248, 250, 252, 0.88);
+      color: #0f172a;
+      font-weight: 800;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    }
+    .key.wide { width: 58px; }
+    .key.active { background: #fbbf24; transform: translateY(1px); }
+    .key-hint { font-size: 11px; color: #f8fafc; text-shadow: 0 1px 4px rgba(0,0,0,0.85); margin-top: 2px; }
+
+    .toast {
+      position: absolute;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.92);
+      color: #fde047;
+      padding: 7px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      z-index: 11;
+      opacity: 0;
+      transition: opacity 0.15s;
+      pointer-events: none;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+    }
+    .toast.show { opacity: 1; }
+    .toast.angry { background: rgba(185, 28, 28, 0.94); color: #fef08a; }
+    .toast.scold-back { background: rgba(21, 128, 61, 0.94); color: #fef9c3; }
+
+    .shop-modal {
+      position: absolute;
+      bottom: 86px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.95);
+      border: 2px solid #fbbf24;
+      border-radius: 14px;
+      padding: 12px 18px;
+      color: #f8fafc;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 16;
+      min-width: 310px;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+    }
+    .shop-modal.show { display: flex; }
+    .shop-title { font-weight: 800; color: #fbbf24; font-size: 14px; }
+    .shop-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+    .shop-btn {
+      border: none;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .shop-btn.buy { background: #22c55e; color: #052e16; }
+    .shop-btn.sit { background: #38bdf8; color: #082f49; }
+    .shop-btn.skip { background: #475569; color: #f8fafc; }
+
+    .eat-banner {
+      position: absolute;
+      bottom: 92px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.92);
+      border: 2px solid #38bdf8;
+      border-radius: 999px;
+      padding: 8px 16px;
+      display: none;
+      align-items: center;
+      gap: 12px;
+      font-size: 12.5px;
+      color: #e0f2fe;
+      z-index: 17;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      white-space: nowrap;
+    }
+    .eat-banner.show { display: flex; }
+
+    .flash {
+      position: absolute;
+      inset: 0;
+      background: rgba(239, 68, 68, 0.32);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.12s;
+      z-index: 15;
+    }
+    .flash.show { opacity: 1; }
+
+    .fade-turn {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.25);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.18s ease-out;
+      z-index: 14;
+    }
+    .fade-turn.show { opacity: 1; }
+
+    .gameover {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.8);
+      backdrop-filter: blur(4px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      z-index: 20;
+    }
+    .gameover.show { display: flex; }
+  </style>
+</head>
+<body>
+  <div id="game-container">
+    <div class="flash" id="hitFlash"></div>
+    <div class="fade-turn" id="fadeTurn"></div>
+
+    <div class="hud">
+      <div>🗺️ <strong id="routeLabel">Nguyễn Huệ</strong></div>
+      <div>🕒 <strong id="timeLabel">06:30</strong> <span id="periodLabel" style="font-size:12px; color:#cbd5e1;">(Sáng)</span></div>
+      <div>📏 <strong id="kmLabel">0.00 km</strong></div>
+      <div>⭐ <strong id="scoreLabel">0</strong> (Kỷ lục: <strong id="bestLabel">0</strong>)</div>
+      <div>❤️ <strong id="hpLabel">❤️❤️❤️</strong></div>
+      <button class="btn-primary" id="uturnBtn" type="button">Quay đầu (R)</button>
+      <button class="btn-primary" id="restartBtn" type="button">Chơi lại</button>
+    </div>
+
+    <div class="minimap">
+      <div style="font-weight:700; margin-bottom:2px;">BẢN ĐỒ GIAO LỘ TP.HCM (THẬT)</div>
+      <div id="districtLabel" style="color:#94a3b8;">Quận 1 trung tâm</div>
+      <div id="surfaceBadge" style="margin-top:4px; color:#38bdf8; font-weight:600;">Đang đi: Lòng đường</div>
+      <div style="margin-top:6px; height:5px; background:#334155; border-radius:99px; overflow:hidden;">
+        <div id="progressBar" style="height:100%; width:0%; background:#fbbf24;"></div>
+      </div>
+      <div class="badge-row">
+        <span class="signal-pill" id="signalBadge">ĐÈN XANH</span>
+        <span class="way-pill twoway" id="wayBadge">2 CHIỀU • VẠCH VÀNG</span>
+        <span class="bridge-pill" id="bridgeBadge">CÓ CẦU</span>
+      </div>
+    </div>
+
+    <div class="turn-banner" id="turnBanner">
+      <span id="turnPromptText">Ngã rẽ:</span>
+      <span class="turn-opt selected" id="optLeft">⬅️ Trái (Q): Lê Lợi</span>
+      <span class="turn-opt" id="optRight">➡️ Phải (E): Tôn Đức Thắng</span>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <div class="shop-modal" id="shopModal">
+      <div class="shop-title" id="shopTitle">🍜 Hủ tiếu gõ lề đường</div>
+      <div style="font-size:12px; color:#cbd5e1;" id="shopDesc">Bạn muốn mua mang đi hay ngồi lại ăn tại chỗ?</div>
+      <div class="shop-actions">
+        <button class="shop-btn buy" id="btnBuyTakeaway" type="button">1. Mua mang đi (+25đ)</button>
+        <button class="shop-btn sit" id="btnSitEat" type="button">2. Ngồi lại ăn (+40đ, +1❤️)</button>
+        <button class="shop-btn skip" id="btnSkipShop" type="button">Đi tiếp (Esc)</button>
+      </div>
+    </div>
+
+    <div class="eat-banner" id="eatBanner">
+      <span id="eatBannerText">🪑 Đang ngồi ăn... Kéo chuột để xoay ngắm đường phố</span>
+      <button class="btn-primary" id="btnStandUp" type="button">Đứng dậy đi tiếp (Esc)</button>
+    </div>
+
+    <div class="keys-ui">
+      <div class="key-row">
+        <div class="key" style="visibility:hidden"></div>
+        <div class="key" id="kW">W</div>
+        <div class="key" id="kR" title="Quay đầu (chỉ đường 2 chiều)">R</div>
+      </div>
+      <div class="key-row">
+        <div class="key" id="kA">A</div>
+        <div class="key" id="kS">S</div>
+        <div class="key" id="kD">D</div>
+        <div class="key wide" id="kSpace">Space</div>
+      </div>
+      <div class="key-hint">A/D lái • W/S tốc độ (chậm sát lề để ghé ăn) • R quay đầu • Space nhảy • Q/E rẽ</div>
+    </div>
+
+    <div class="route-pills" id="routeBar"></div>
+
+    <div class="gameover" id="gameOver">
+      <h1 style="font-size:32px;">Hết thể lực rồi!</h1>
+      <p style="font-size:18px; color:#fbbf24;" id="finalScoreText"></p>
+      <button class="btn-primary" id="retryBtn" type="button" style="font-size:15px; padding:8px 20px;">Đạp xe tiếp (Space)</button>
+    </div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from "three";
+
+    const ROUTES = [
+      { name: "Nguyễn Huệ", district: "Quận 1 trung tâm", twoWay: true, hasBridge: false, left: 1, right: 3, company: "TẬP ĐOÀN SUNWAH Q1", mall: "SAIGON CENTRE • TAKASHIMAYA", cinema: "BHD STAR BITEXCO", chicken: "JOLLIBEE NGUYỄN HUỆ" },
+      { name: "Lê Lợi - Bến Thành", district: "Quận 1", twoWay: true, hasBridge: false, left: 4, right: 2, company: "CÔNG TY DU LỊCH BẾN THÀNH", mall: "CHỢ BẾN THÀNH • TAKASHIMAYA", cinema: "GALAXY NGUYỄN DU", chicken: "KFC LÊ LỢI" },
+      { name: "Đồng Khởi", district: "Quận 1 cổ kính", twoWay: false, hasBridge: false, left: 6, right: 3, company: "CÔNG TY KIẾN TRÚC ĐÔNG DƯƠNG", mall: "VINCOM CENTER ĐỒNG KHỞI", cinema: "CGV VINCOM ĐỒNG KHỞI", chicken: "POPEYES ĐỒNG KHỞI" },
+      { name: "Tôn Đức Thắng", district: "Bờ sông Bạch Đằng (Q.1)", twoWay: true, hasBridge: true, bridgeName: "Cầu Ba Son", left: 0, right: 9, company: "CẢNG SÀI GÒN LOGISTICS", mall: "SAIGON TIMES SQUARE", cinema: "BHD STAR BITEXCO", chicken: "LOTTERIA BẠCH ĐẰNG" },
+      { name: "Ngã 6 Phù Đổng", district: "Vòng xoay trung tâm (Q.1)", twoWay: false, hasBridge: false, left: 12, right: 5, company: "CÔNG TY THỜI TRANG SÀI GÒN", mall: "ZEN PLAZA • NEW WORLD", cinema: "CINESTAR QUỐC THANH", chicken: "KFC NGÃ 6 PHÙ ĐỔNG" },
+      { name: "Cách Mạng Tháng 8", district: "Quận 1 - Quận 3", twoWay: true, hasBridge: false, left: 7, right: 6, company: "CÔNG TY CÔNG NGHỆ VIỆT", mall: "VIETTEL COMPLEX Q10", cinema: "MEGA GS CAO THẮNG", chicken: "JOLLIBEE CMT8" },
+      { name: "Hai Bà Trưng", district: "Quận 3 - Tân Định", twoWay: false, hasBridge: false, left: 5, right: 9, company: "DƯỢC PHẨM TÂN ĐỊNH CORP", mall: "DIAMOND PLAZA Q1", cinema: "LOTTE CINEMA DIAMOND", chicken: "TEXAS CHICKEN HBT" },
+      { name: "Trường Sa - Hoàng Sa", district: "Kênh Nhiêu Lộc (Q.3 - Phú Nhuận)", twoWay: false, hasBridge: true, bridgeName: "Cầu Lê Văn Sỹ", left: 8, right: 10, company: "CÔNG TY XÂY DỰNG NHIÊU LỘC", mall: "CO.OPMART NHIÊU LỘC", cinema: "CGV SƯ VẠN HẠNH", chicken: "GÀ RÁN BONCHON" },
+      { name: "Phan Xích Long", district: "Phố ẩm thực Phú Nhuận", twoWay: true, hasBridge: false, left: 10, right: 7, company: "CÔNG TY ẨM THỰC PHÚ NHUẬN", mall: "PARC MALL PHAN XÍCH LONG", cinema: "GALAXY NGUYỄN VĂN QUÁ", chicken: "JOLLIBEE PHAN XÍCH LONG" },
+      { name: "Điện Biên Phủ", district: "Bình Thạnh - Landmark 81", twoWay: false, hasBridge: true, bridgeName: "Cầu Sài Gòn", left: 10, right: 3, company: "TẬP ĐOÀN LANDMARK BÌNH THẠNH", mall: "VINCOM LANDMARK 81", cinema: "CGV LANDMARK 81 IMAX", chicken: "KFC ĐIỆN BIÊN PHỦ" },
+      { name: "Phạm Văn Đồng", district: "Đại lộ rộng thoáng (Bình Thạnh - Thủ Đức)", twoWay: true, hasBridge: true, bridgeName: "Cầu Bình Lợi", left: 11, right: 9, company: "CÔNG TY CƠ KHÍ THỦ ĐỨC", mall: "GIGAMALL THỦ ĐỨC", cinema: "CGV GIGAMALL", chicken: "LOTTERIA PHẠM VĂN ĐỒNG" },
+      { name: "Võ Văn Kiệt", district: "Đại lộ Đông Tây (Q.1 - Q.5)", twoWay: true, hasBridge: true, bridgeName: "Cầu Calmette", left: 13, right: 12, company: "CÔNG TY VẬN TẢI ĐÔNG TÂY", mall: "NOWZONE FASHION MALL", cinema: "GALAXY KINH DƯƠNG VƯƠNG", chicken: "POPEYES VÕ VĂN KIỆT" },
+      { name: "Nguyễn Trãi", district: "Chợ Lớn - Quận 5", twoWay: false, hasBridge: false, left: 11, right: 4, company: "CÔNG TY DỆT MAY CHỢ LỚN", mall: "HÙNG VƯƠNG PLAZA • AN ĐÔNG", cinema: "CGV HÙNG VƯƠNG PLAZA", chicken: "KFC NGUYỄN TRÃI" },
+      { name: "Phú Mỹ Hưng", district: "Nguyễn Văn Linh (Quận 7)", twoWay: true, hasBridge: false, left: 11, right: 3, company: "TẬP ĐOÀN PHÚ MỸ HƯNG", mall: "CRESCENT MALL • SC VIVOCITY", cinema: "CGV CRESCENT MALL", chicken: "TEXAS CHICKEN Q7" }
+    ];
+
+    const BARBER_NAMES = ["HỚT TÓC ANH TÚ", "30SHINE SÀI GÒN", "SALON MINH ĐỨC", "BARBER PHONG CÁCH", "HỚT TÓC CHÚ BẢY", "HAIR STUDIO VY"];
+    const HARDWARE_NAMES = ["SẮT THÉP MINH PHÁT", "ĐỒ SẮT HOÀNG LONG", "NGŨ KIM TẤN TÀI", "VẬT LIỆU BẢY HIỀN", "CƠ KHÍ ĐẠI PHÚ", "KIM KHÍ PHƯƠNG NAM"];
+    const CAFE_NAMES = ["HIGHLANDS COFFEE", "PHÚC LONG TEA", "THE COFFEE HOUSE", "CÀ PHÊ VỢT SÀI GÒN", "KATINAT SAIGON KAFE", "TRUNG NGUYÊN LEGEND"];
+    const EXTRA_COMPANIES = ["FPT SOFTWARE HCM", "VIETCOMBANK CHI NHÁNH", "VNPT SÀI GÒN", "NGÂN HÀNG ACB", "TECHCOMBANK TOWER", "TẬP ĐOÀN NOVA", "CÔNG TY MINH LONG", "BẢO HIỂM BẢO VIỆT"];
+
+    const SIDEWALK_SCOLDS = [
+      "\"Ê! Chạy lên lề còn tông người ta hả?!\" (-30 điểm)",
+      "\"Đi đứng kiểu gì vậy trời! Coi chừng tui!\" (-30 điểm)"
+    ];
+    const CROSSWALK_SCOLDS = [
+      "\"Đèn đỏ rồi còn phóng tông người qua đường!\" (-50 điểm)",
+      "\"Trời đất ơi! Vạch người đi bộ mà chạy ẩu vậy!\" (-50 điểm)"
+    ];
+    const CART_SCOLDS = {
+      hutieu:   "\"Ê thằng kia! Tông đổ nồi nước lèo hủ tiếu của tui rồi!!\" (-35 điểm)",
+      banhcanh: "\"Trời ơi xe bánh canh cua mới dọn! Đi đứng kiểu gì vậy?!\" (-35 điểm)",
+      nuoc:     "\"Mắt để sau lưng hả! Đổ hết xe nước mía của tui rồi!!\" (-35 điểm)"
+    };
+    const MY_SCOLDS = [
+      "Bạn quát lại: \"Ê chạy xe kiểu gì vậy! Tui đi đúng làn mà tông tui hả?!\" (0 trừ điểm)",
+      "Bạn quát lại: \"Bấm còi lên coi! Chạy ẩu tông vô xe đạp người ta!\" (0 trừ điểm)"
+    ];
+    const SHOP_MENU = {
+      hutieu:   { title: "🍜 Hủ tiếu gõ lề đường", desc: "Tô nóng hổi, đầy ắp topping!" },
+      banhcanh: { title: "🥣 Bánh canh cua", desc: "Nước sệt thơm lừng, giò heo béo ngậy!" },
+      nuoc:     { title: "🥤 Nước mía • Trà tắc", desc: "Mát lạnh giải nhiệt giữa Sài Gòn!" }
+    };
+
+    const STRAIGHT_LEN = 540;
+    const TURN_RADIUS = 26;
+    const CURVE_LEN = (Math.PI / 2) * TURN_RADIUS;
+    const TOTAL_SEG_LEN = STRAIGHT_LEN + CURVE_LEN;
+    const ROAD_HALF_W = 7.0;
+    const LIGHT_S = 260;
+    const BRIDGE_START = 110, BRIDGE_END = 220, BRIDGE_HEIGHT = 6.0;
+    const BEST_KEY = "saigon_bike_3d_v24_best";
+    let bestScore = Number(localStorage.getItem(BEST_KEY) || 0);
+
+    const container = document.getElementById("game-container");
+    const routeLabel = document.getElementById("routeLabel");
+    const districtLabel = document.getElementById("districtLabel");
+    const surfaceBadge = document.getElementById("surfaceBadge");
+    const timeLabel = document.getElementById("timeLabel");
+    const periodLabel = document.getElementById("periodLabel");
+    const kmLabel = document.getElementById("kmLabel");
+    const scoreLabel = document.getElementById("scoreLabel");
+    const bestLabel = document.getElementById("bestLabel");
+    const hpLabel = document.getElementById("hpLabel");
+    const progressBar = document.getElementById("progressBar");
+    const signalBadge = document.getElementById("signalBadge");
+    const wayBadge = document.getElementById("wayBadge");
+    const bridgeBadge = document.getElementById("bridgeBadge");
+    const turnBanner = document.getElementById("turnBanner");
+    const turnPromptText = document.getElementById("turnPromptText");
+    const optLeft = document.getElementById("optLeft");
+    const optRight = document.getElementById("optRight");
+    const toastEl = document.getElementById("toast");
+    const hitFlash = document.getElementById("hitFlash");
+    const fadeTurn = document.getElementById("fadeTurn");
+    const gameOverEl = document.getElementById("gameOver");
+    const finalScoreText = document.getElementById("finalScoreText");
+    const routeBar = document.getElementById("routeBar");
+
+    const shopModal = document.getElementById("shopModal");
+    const shopTitle = document.getElementById("shopTitle");
+    const shopDesc = document.getElementById("shopDesc");
+    const btnBuyTakeaway = document.getElementById("btnBuyTakeaway");
+    const btnSitEat = document.getElementById("btnSitEat");
+    const btnSkipShop = document.getElementById("btnSkipShop");
+    const eatBanner = document.getElementById("eatBanner");
+    const eatBannerText = document.getElementById("eatBannerText");
+    const btnStandUp = document.getElementById("btnStandUp");
+
+    let activeShopCart = null;
+    let isEating = false;
+    let eatSetGroup = null;
+    let eatOrigin = new THREE.Vector3();
+    let eatYaw = 0, eatPitch = 0.25, eatDist = 3.2;
+    let isDragging = false, lastMouseX = 0, lastMouseY = 0;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x60a5fa);
+    scene.fog = new THREE.FogExp2(0xdcebf7, 0.0042);
+
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 460);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    container.appendChild(renderer.domElement);
+
+    const hemiLight = new THREE.HemisphereLight(0xf0f9ff, 0x334155, 0.95);
+    scene.add(hemiLight);
+    const sunLight = new THREE.DirectionalLight(0xfff4d6, 1.65);
+    sunLight.position.set(28, 44, 22);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.camera.near = 1; sunLight.shadow.camera.far = 140;
+    sunLight.shadow.camera.left = -45; sunLight.shadow.camera.right = 45;
+    sunLight.shadow.camera.top = 45; sunLight.shadow.camera.bottom = -45;
+    scene.add(sunLight);
+
+    const sunMesh = new THREE.Mesh(new THREE.SphereGeometry(5.5, 24, 24), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
+    scene.add(sunMesh);
+    const moonMesh = new THREE.Mesh(new THREE.SphereGeometry(4.0, 24, 24), new THREE.MeshBasicMaterial({ color: 0xe2e8f0 }));
+    scene.add(moonMesh);
+
+    const clouds = [];
+    const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.72 });
+    for (let i = 0; i < 18; i++) {
+      const cGroup = new THREE.Group();
+      const puffs = 3 + (i % 3);
+      for (let p = 0; p < puffs; p++) {
+        const puff = new THREE.Mesh(new THREE.SphereGeometry(4 + Math.random() * 4, 10, 10), cloudMat);
+        puff.position.set((p - 1) * 5, Math.random() * 1.6, Math.random() * 2);
+        puff.scale.y = 0.55;
+        cGroup.add(puff);
+      }
+      cGroup.position.set((Math.random() - 0.5) * 320, 48 + Math.random() * 22, -Math.random() * 620 + 60);
+      scene.add(cGroup);
+      clouds.push({ mesh: cGroup, speed: 1.5 + Math.random() * 2.5 });
+    }
+
+    const SKY_KEYFRAMES = [
+      { h: 0, sky: 0x090f1f, fog: 0x0f172a, sun: 0x3b82f6, intensity: 0.30, hemi: 0.40 },
+      { h: 5, sky: 0x1e293b, fog: 0x334155, sun: 0xfb923c, intensity: 0.48, hemi: 0.50 },
+      { h: 6.5, sky: 0xfdba74, fog: 0xfef3c7, sun: 0xfde047, intensity: 1.15, hemi: 0.85 },
+      { h: 9, sky: 0x38bdf8, fog: 0xe0f2fe, sun: 0xfffbeb, intensity: 1.55, hemi: 1.00 },
+      { h: 12, sky: 0x0ea5e9, fog: 0xdcebf7, sun: 0xffffff, intensity: 1.75, hemi: 1.08 },
+      { h: 15.5, sky: 0x60a5fa, fog: 0xf1f5f9, sun: 0xfef3c7, intensity: 1.48, hemi: 0.96 },
+      { h: 17.5, sky: 0xf97316, fog: 0xfed7aa, sun: 0xfb923c, intensity: 1.08, hemi: 0.78 },
+      { h: 19, sky: 0x312e81, fog: 0x1e1b4b, sun: 0x6366f1, intensity: 0.45, hemi: 0.45 },
+      { h: 24, sky: 0x090f1f, fog: 0x0f172a, sun: 0x3b82f6, intensity: 0.30, hemi: 0.40 }
+    ];
+    const tmpC1 = new THREE.Color(), tmpC2 = new THREE.Color();
+
+    function updateSkyByTime(gameMinutes, camPos) {
+      const hour = (gameMinutes / 60) % 24;
+      let k1 = SKY_KEYFRAMES[0], k2 = SKY_KEYFRAMES[1];
+      for (let i = 0; i < SKY_KEYFRAMES.length - 1; i++) {
+        if (hour >= SKY_KEYFRAMES[i].h && hour <= SKY_KEYFRAMES[i + 1].h) {
+          k1 = SKY_KEYFRAMES[i]; k2 = SKY_KEYFRAMES[i + 1]; break;
+        }
+      }
+      const t = (hour - k1.h) / Math.max(0.001, k2.h - k1.h);
+      scene.background.copy(tmpC1.setHex(k1.sky)).lerp(tmpC2.setHex(k2.sky), t);
+      scene.fog.color.copy(tmpC1.setHex(k1.fog)).lerp(tmpC2.setHex(k2.fog), t);
+      sunLight.color.copy(tmpC1.setHex(k1.sun)).lerp(tmpC2.setHex(k2.sun), t);
+      sunLight.intensity = k1.intensity + (k2.intensity - k1.intensity) * t;
+      hemiLight.intensity = k1.hemi + (k2.hemi - k1.hemi) * t;
+
+      const isNight = hour >= 19 || hour < 5.5;
+      cloudMat.opacity = isNight ? 0.18 : 0.72;
+      const sunAngle = ((hour - 6) / 12) * Math.PI;
+      sunMesh.visible = !isNight;
+      moonMesh.visible = isNight;
+      if (!isNight) {
+        sunMesh.position.set(camPos.x + Math.cos(sunAngle) * 140, Math.max(10, Math.sin(sunAngle) * 110), camPos.z - 180);
+        sunLight.position.set(Math.cos(sunAngle) * 40, Math.max(12, Math.sin(sunAngle) * 50), 20);
+      } else {
+        const mAngle = (((hour + 6) % 24) / 12) * Math.PI;
+        moonMesh.position.set(camPos.x + Math.cos(mAngle) * 120, Math.max(20, Math.abs(Math.sin(mAngle)) * 95), camPos.z - 180);
+      }
+
+      if (hour >= 5 && hour < 11) periodLabel.textContent = "(Sáng)";
+      else if (hour >= 11 && hour < 13.5) periodLabel.textContent = "(Trưa)";
+      else if (hour >= 13.5 && hour < 17) periodLabel.textContent = "(Chiều)";
+      else if (hour >= 17 && hour < 19) periodLabel.textContent = "(Hoàng hôn)";
+      else periodLabel.textContent = "(Đêm)";
+      return isNight;
+    }
+
+    const grassGround = new THREE.Mesh(
+      new THREE.PlaneGeometry(4000, 4000),
+      new THREE.MeshStandardMaterial({ color: 0x365314, roughness: 1.0 })
+    );
+    grassGround.rotation.x = -Math.PI / 2;
+    grassGround.position.y = -0.05;
+    grassGround.receiveShadow = true;
+    scene.add(grassGround);
+
+    function getBridgeElevation(s, hasBridge) {
+      if (!hasBridge || s < BRIDGE_START || s > BRIDGE_END) return 0;
+      const t = (s - BRIDGE_START) / (BRIDGE_END - BRIDGE_START);
+      return Math.sin(t * Math.PI) * BRIDGE_HEIGHT;
+    }
+
+    function sampleTrack(s, turnDir = -1) {
+      if (s > STRAIGHT_LEN) {
+        const sc = Math.min(CURVE_LEN, s - STRAIGHT_LEN);
+        const theta = sc / TURN_RADIUS;
+        if (turnDir < 0) {
+          return { x: -TURN_RADIUS + TURN_RADIUS * Math.cos(theta), z: -STRAIGHT_LEN - TURN_RADIUS * Math.sin(theta), yaw: theta, inCurve: true };
+        }
+        return { x: TURN_RADIUS - TURN_RADIUS * Math.cos(theta), z: -STRAIGHT_LEN - TURN_RADIUS * Math.sin(theta), yaw: -theta, inCurve: true };
+      }
+      if (s < 0) {
+        const sc = Math.min(CURVE_LEN, -s);
+        const theta = sc / TURN_RADIUS;
+        if (turnDir < 0) {
+          return { x: TURN_RADIUS - TURN_RADIUS * Math.cos(theta), z: TURN_RADIUS * Math.sin(theta), yaw: theta, inCurve: true };
+        }
+        return { x: -TURN_RADIUS + TURN_RADIUS * Math.cos(theta), z: TURN_RADIUS * Math.sin(theta), yaw: -theta, inCurve: true };
+      }
+      return { x: 0, z: -s, yaw: 0, inCurve: false };
+    }
+
+    function makeTextTexture(text, bg, fg, w = 512, h = 96, fontSize = 30) {
+      const c = document.createElement("canvas"); c.width = w; c.height = h;
+      const g = c.getContext("2d");
+      g.fillStyle = bg; g.fillRect(0, 0, w, h);
+      g.fillStyle = fg; g.font = `bold ${fontSize}px sans-serif`;
+      g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText(text, w / 2, h / 2 + 2);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function createRoadTexture(twoWay) {
+      const c = document.createElement("canvas"); c.width = 512; c.height = 512;
+      const g = c.getContext("2d");
+      g.fillStyle = "#3c434d"; g.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 4500; i++) {
+        g.fillStyle = Math.random() > 0.5 ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.12)";
+        g.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+      }
+      g.fillStyle = "#e5e7eb"; g.fillRect(8, 0, 8, 512); g.fillRect(496, 0, 8, 512);
+      if (twoWay) {
+        g.fillStyle = "#facc15"; g.fillRect(247, 0, 6, 512); g.fillRect(259, 0, 6, 512);
+      } else {
+        g.fillStyle = "rgba(255,255,255,0.92)";
+        for (let y = 0; y < 512; y += 96) g.fillRect(253, y, 6, 52);
+      }
+      g.fillStyle = "rgba(255,255,255,0.8)";
+      [128, 384].forEach((x) => { for (let y = 0; y < 512; y += 128) g.fillRect(x, y, 6, 60); });
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    function createSidewalkTexture() {
+      const c = document.createElement("canvas"); c.width = 256; c.height = 256;
+      const g = c.getContext("2d");
+      g.fillStyle = "#b8b2a8"; g.fillRect(0, 0, 256, 256);
+      g.strokeStyle = "#8c867c"; g.lineWidth = 2;
+      for (let i = 0; i <= 256; i += 32) {
+        g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 256); g.stroke();
+        g.beginPath(); g.moveTo(0, i); g.lineTo(256, i); g.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(2, 68);
+      return tex;
+    }
+
+    const roadTexTwoWay = createRoadTexture(true);
+    const roadTexOneWay = createRoadTexture(false);
+    const sidewalkTex = createSidewalkTexture();
+    const sidewalkMat = new THREE.MeshStandardMaterial({ map: sidewalkTex, roughness: 0.9 });
+
+    // Nhân vật người tạo hình bo tròn, tự nhiên hơn
+    function createHumanMesh(seated = false, customShirt = null) {
+      const g = new THREE.Group();
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xe8b88a, roughness: 0.65 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: 0x1e1b18, roughness: 0.85 });
+      const pantColors = [0x1e293b, 0x334155, 0x1e3a8a, 0x44403c];
+      const pantMat = new THREE.MeshStandardMaterial({ color: pantColors[Math.floor(Math.random() * pantColors.length)], roughness: 0.8 });
+      const shoeMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.6 });
+      const shirtColors = [0xef4444, 0x3b82f6, 0x22c55e, 0xf59e0b, 0xec4899, 0xf8fafc, 0x8b5cf6];
+      const shirtMat = new THREE.MeshStandardMaterial({ color: customShirt ?? shirtColors[Math.floor(Math.random() * shirtColors.length)], roughness: 0.72 });
+
+      // Chân trái/phải có đùi tròn + giày
+      const legL = new THREE.Group();
+      const legR = new THREE.Group();
+      if (seated) {
+        const thL = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.075, 0.34, 10), pantMat);
+        thL.rotation.x = Math.PI / 2; thL.position.set(-0.11, 0.44, 0.14); legL.add(thL);
+        const shL = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.06, 0.34, 10), pantMat);
+        shL.position.set(-0.11, 0.25, 0.28); legL.add(shL);
+        const fwL = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.07, 0.2), shoeMat);
+        fwL.position.set(-0.11, 0.06, 0.32); legL.add(fwL);
+
+        const thR = thL.clone(); thR.position.x = 0.11; legR.add(thR);
+        const shR = shL.clone(); shR.position.x = 0.11; legR.add(shR);
+        const fwR = fwL.clone(); fwR.position.x = 0.11; legR.add(fwR);
+      } else {
+        const lGeo = new THREE.CylinderGeometry(0.082, 0.065, 0.68, 10);
+        const pL = new THREE.Mesh(lGeo, pantMat); pL.position.y = -0.32; pL.castShadow = true; legL.add(pL);
+        const sL = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, 0.2), shoeMat); sL.position.set(0, -0.68, 0.05); legL.add(sL);
+        legL.position.set(-0.105, 0.72, 0);
+
+        const pR = new THREE.Mesh(lGeo, pantMat); pR.position.y = -0.32; pR.castShadow = true; legR.add(pR);
+        const sR = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, 0.2), shoeMat); sR.position.set(0, -0.68, 0.05); legR.add(sR);
+        legR.position.set(0.105, 0.72, 0);
+      }
+      g.add(legL, legR);
+
+      // Thân trên bo tròn (hơi thon eo)
+      const torsoY = seated ? 0.74 : 1.02;
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.17, 0.56, 12), shirtMat);
+      torso.scale.set(1.12, 1, 0.72);
+      torso.position.y = torsoY; torso.castShadow = true; g.add(torso);
+
+      // Hai tay
+      [-0.25, 0.25].forEach((ax) => {
+        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.48, 8), shirtMat);
+        arm.position.set(ax, torsoY + 0.02, seated ? 0.10 : 0);
+        if (seated) arm.rotation.x = -0.55;
+        g.add(arm);
+        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), skinMat);
+        hand.position.set(ax, torsoY - 0.18, seated ? 0.22 : 0);
+        g.add(hand);
+      });
+
+      // Cổ + đầu + tóc
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.07, 0.12, 8), skinMat);
+      neck.position.y = torsoY + 0.31; g.add(neck);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.155, 16, 16), skinMat);
+      head.position.y = torsoY + 0.47; head.castShadow = true; g.add(head);
+      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.162, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat);
+      hair.position.set(0, torsoY + 0.49, -0.02); g.add(hair);
+
+      return { mesh: g, legL, legR };
+    }
+
+    function createDiningSet(kind) {
+      const g = new THREE.Group();
+      const stoolMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 });
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.08, 0.42), stoolMat);
+      seat.position.set(0, 0.38, 0); seat.castShadow = true; g.add(seat);
+      [[-0.16, -0.16], [0.16, -0.16], [-0.16, 0.16], [0.16, 0.16]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.38, 0.06), stoolMat);
+        leg.position.set(lx, 0.19, lz); g.add(leg);
+      });
+
+      const sitter = createHumanMesh(true, 0xf8fafc);
+      sitter.mesh.rotation.y = Math.PI;
+      g.add(sitter.mesh);
+
+      const tableMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.35 });
+      const top = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.07, 0.72), tableMat);
+      top.position.set(0, 0.62, -0.68); top.castShadow = true; g.add(top);
+      [[-0.4, -0.96], [0.4, -0.96], [-0.4, -0.4], [0.4, -0.4]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.62, 0.06), tableMat);
+        leg.position.set(lx, 0.31, lz); g.add(leg);
+      });
+
+      const tableY = 0.655;
+      if (kind === "hutieu" || kind === "banhcanh") {
+        const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.10, 0.12, 16), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+        bowl.position.set(-0.1, tableY + 0.06, -0.65); g.add(bowl);
+        const soup = new THREE.Mesh(new THREE.CircleGeometry(0.15, 16), new THREE.MeshBasicMaterial({ color: kind === "hutieu" ? 0xf59e0b : 0xea580c }));
+        soup.rotation.x = -Math.PI / 2; soup.position.set(-0.1, tableY + 0.115, -0.65); g.add(soup);
+        const top1 = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), new THREE.MeshStandardMaterial({ color: 0xef4444 }));
+        top1.position.set(-0.14, tableY + 0.12, -0.64); g.add(top1);
+        const top2 = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 8), new THREE.MeshStandardMaterial({ color: 0x22c55e }));
+        top2.position.set(-0.06, tableY + 0.12, -0.66); g.add(top2);
+        const chop = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.015, 0.28), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+        chop.position.set(0.12, tableY + 0.01, -0.64); chop.rotation.y = 0.2; g.add(chop);
+        const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.042, 0.14, 12), new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.78 }));
+        glass.position.set(0.28, tableY + 0.07, -0.74); g.add(glass);
+      } else {
+        const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.062, 0.24, 14), new THREE.MeshStandardMaterial({ color: 0x84cc16, transparent: true, opacity: 0.85 }));
+        cup.position.set(-0.08, tableY + 0.12, -0.66); g.add(cup);
+        const straw = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.30, 8), new THREE.MeshStandardMaterial({ color: 0xef4444 }));
+        straw.position.set(-0.06, tableY + 0.24, -0.66); straw.rotation.z = -0.25; g.add(straw);
+        const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.12, 0.025, 16), new THREE.MeshStandardMaterial({ color: 0xfef9c3 }));
+        plate.position.set(0.20, tableY + 0.015, -0.68); g.add(plate);
+      }
+      const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.09, 10), new THREE.MeshStandardMaterial({ color: 0xb91c1c }));
+      jar.position.set(-0.34, tableY + 0.045, -0.82); g.add(jar);
+      return g;
+    }
+
+    function createResidentialHouse(side, idx) {
+      const g = new THREE.Group();
+      const palettes = [0xfef3c7, 0xe0f2fe, 0xf1f5f9, 0xfce7f3, 0xdcfce7, 0xfed7aa, 0xe2e8f0];
+      const hList = [11, 15, 22, 13, 28, 17, 34, 12, 24, 19];
+      const h = hList[idx % hList.length];
+      const body = new THREE.Mesh(new THREE.BoxGeometry(8.5, h, 11.9), new THREE.MeshStandardMaterial({ color: palettes[idx % palettes.length], roughness: 0.78 }));
+      body.position.set(0, h / 2 + 0.25, 0); body.castShadow = true; body.receiveShadow = true; g.add(body);
+      const faceX = side === -1 ? 4.27 : -4.27;
+      const door = new THREE.Mesh(new THREE.PlaneGeometry(6.0, 3.2), new THREE.MeshStandardMaterial({ color: 0x334155, side: THREE.DoubleSide }));
+      door.rotation.y = Math.PI / 2; door.position.set(faceX, 1.85, 0); g.add(door);
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(8.9, 0.7, 12.2), new THREE.MeshStandardMaterial({ color: idx % 2 === 0 ? 0xb91c1c : 0x334155, roughness: 0.7 }));
+      roof.position.set(0, h + 0.6, 0); g.add(roof);
+      const floors = Math.floor(h / 3.1);
+      for (let f = 1; f < floors; f++) {
+        if (h <= 18) {
+          const bal = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.75, 6.8), new THREE.MeshStandardMaterial({ color: 0x94a3b8 }));
+          bal.position.set(faceX + (side === -1 ? 0.42 : -0.42), 3.2 + f * 3.0, 0); g.add(bal);
+        }
+        for (let z = -3.6; z <= 3.6; z += 2.4) {
+          const win = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.45), new THREE.MeshBasicMaterial({ color: (idx + f + Math.round(z)) % 3 === 0 ? 0xfef08a : 0x38bdf8, side: THREE.DoubleSide }));
+          win.rotation.y = Math.PI / 2; win.position.set(faceX, 3.7 + f * 3.0, z); g.add(win);
+        }
+      }
+      return g;
+    }
+
+    function createLabeledBuilding(kind, labelText, side, extraH = 0) {
+      const g = new THREE.Group();
+      const presets = {
+        company:  { h: 28 + extraH, wall: 0xdbeafe, sBg: "#1e3a8a", sFg: "#ffffff", interior: 0xe0f2fe, w: 9.0, d: 12.0 },
+        mall:     { h: 32 + extraH, wall: 0xf8fafc, sBg: "#7e22ce", sFg: "#fef08a", interior: 0xfef3c7, w: 10.5, d: 12.4 },
+        cinema:   { h: 20 + extraH, wall: 0x1e293b, sBg: "#be123c", sFg: "#fef08a", interior: 0x0f172a, w: 9.5, d: 12.2 },
+        chicken:  { h: 12 + extraH, wall: 0xfef2f2, sBg: "#dc2626", sFg: "#fef08a", interior: 0xfef9c3, w: 8.5, d: 12.0 },
+        barber:   { h: 14 + extraH, wall: 0xf1f5f9, sBg: "#b91c1c", sFg: "#fef08a", interior: 0xfef3c7, w: 8.5, d: 12.0 },
+        hardware: { h: 11 + extraH, wall: 0xe7e5e4, sBg: "#ea580c", sFg: "#ffffff", interior: 0x334155, w: 8.5, d: 12.0 },
+        cafe:     { h: 15 + extraH, wall: 0xfef3c7, sBg: "#5c3317", sFg: "#fde047", interior: 0xfffbeb, w: 8.5, d: 12.0 }
+      };
+      const cfg = presets[kind] || presets.company;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(cfg.w, cfg.h, cfg.d), new THREE.MeshStandardMaterial({ color: cfg.wall, roughness: 0.62, metalness: kind === "company" || kind === "mall" ? 0.35 : 0.08 }));
+      body.position.set(0, cfg.h / 2 + 0.25, 0); body.castShadow = true; body.receiveShadow = true; g.add(body);
+      const faceX = side === -1 ? cfg.w / 2 + 0.03 : -cfg.w / 2 - 0.03;
+      const openDoor = new THREE.Mesh(new THREE.PlaneGeometry(cfg.d * 0.68, 3.9), new THREE.MeshBasicMaterial({ color: cfg.interior, side: THREE.DoubleSide }));
+      openDoor.rotation.y = Math.PI / 2; openDoor.position.set(faceX, 2.2, 0); g.add(openDoor);
+      const awning = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.22, cfg.d * 0.78), new THREE.MeshStandardMaterial({ color: cfg.sBg }));
+      awning.position.set(faceX + (side === -1 ? 0.85 : -0.85), 4.15, 0); g.add(awning);
+      const sign = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.55, cfg.d * 0.88), new THREE.MeshBasicMaterial({ map: makeTextTexture(labelText, cfg.sBg, cfg.sFg, 512, 96, 28) }));
+      sign.position.set(faceX + (side === -1 ? 0.16 : -0.16), 5.2, 0); g.add(sign);
+      const floors = Math.floor(cfg.h / 3.2);
+      for (let floor = 1; floor < floors; floor++) {
+        for (let z = -cfg.d * 0.34; z <= cfg.d * 0.34; z += 2.6) {
+          const win = new THREE.Mesh(new THREE.PlaneGeometry(1.85, 1.55), new THREE.MeshBasicMaterial({ color: (floor + Math.round(z)) % 2 === 0 ? 0xfef08a : 0x38bdf8, side: THREE.DoubleSide }));
+          win.rotation.y = Math.PI / 2; win.position.set(faceX, 3.8 + floor * 3.05, z); g.add(win);
+        }
+      }
+      return g;
+    }
+
+    function createSchoolBuilding(side) {
+      const g = new THREE.Group();
+      const faceX = side === -1 ? 4.25 : -4.25;
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(8.5, 12.5, 12.0), new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.85 }));
+      wall.position.set(0, 6.5, 0); g.add(wall);
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(9.0, 0.7, 12.4), new THREE.MeshStandardMaterial({ color: 0xb91c1c }));
+      roof.position.set(0, 13.0, 0); g.add(roof);
+      const gate = new THREE.Mesh(new THREE.BoxGeometry(0.4, 4.2, 6.5), new THREE.MeshBasicMaterial({ map: makeTextTexture("TRƯỜNG HỌC SÀI GÒN", "#facc15", "#b91c1c", 512, 128, 36) }));
+      gate.position.set(faceX + (side === -1 ? 0.5 : -0.5), 4.6, 0); g.add(gate);
+      return g;
+    }
+
+    function createStreetCartWithDiners(kind) {
+      const g = new THREE.Group();
+      const map = {
+        hutieu:   { label: "HỦ TIẾU GÕ",     bg: "#b91c1c", fg: "#fef08a", body: 0xdc2626 },
+        banhcanh: { label: "BÁNH CANH CUA",  bg: "#15803d", fg: "#fef9c3", body: 0x16a34a },
+        nuoc:     { label: "NƯỚC MÍA • TRÀ", bg: "#ea580c", fg: "#ffffff", body: 0xf59e0b }
+      };
+      const cfg = map[kind] || map.hutieu;
+      const base = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.95, 1.8), new THREE.MeshStandardMaterial({ color: cfg.body, roughness: 0.5 }));
+      base.position.y = 0.6; base.castShadow = true; g.add(base);
+      const glass = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.65, 1.5), new THREE.MeshStandardMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.72 }));
+      glass.position.y = 1.4; g.add(glass);
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.14, 2.2), new THREE.MeshStandardMaterial({ color: cfg.bg }));
+      roof.position.y = 2.05; g.add(roof);
+      const sign = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.45, 1.9), new THREE.MeshBasicMaterial({ map: makeTextTexture(cfg.label, cfg.bg, cfg.fg, 256, 64, 26) }));
+      sign.position.set(0.65, 1.85, 0); g.add(sign);
+
+      const vendor = createHumanMesh(false); vendor.mesh.position.set(-0.75, 0, 0); vendor.mesh.rotation.y = Math.PI / 2; g.add(vendor.mesh);
+      const buyer = createHumanMesh(false); buyer.mesh.position.set(0.95, 0, -0.45); buyer.mesh.rotation.y = -Math.PI / 2; g.add(buyer.mesh);
+
+      const table = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.46, 0.75), new THREE.MeshStandardMaterial({ color: 0x2563eb }));
+      table.position.set(1.35, 0.23, 1.15); g.add(table);
+      const s1 = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.3), new THREE.MeshStandardMaterial({ color: 0xef4444 }));
+      s1.position.set(1.35, 0.15, 0.6); g.add(s1);
+      const diner1 = createHumanMesh(true); diner1.mesh.position.set(1.35, 0.24, 0.6); diner1.mesh.rotation.y = 0; g.add(diner1.mesh);
+      const s2 = s1.clone(); s2.position.z = 1.7; g.add(s2);
+      const diner2 = createHumanMesh(true); diner2.mesh.position.set(1.35, 0.24, 1.7); diner2.mesh.rotation.y = Math.PI; g.add(diner2.mesh);
+      return g;
+    }
+
+    function createTree() {
+      const g = new THREE.Group();
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.25, 3, 8), new THREE.MeshStandardMaterial({ color: 0x5c4033 }));
+      trunk.position.y = 1.5; trunk.castShadow = true; g.add(trunk);
+      const top = new THREE.Mesh(new THREE.DodecahedronGeometry(1.65, 1), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.85 }));
+      top.position.y = 4.05; top.castShadow = true; g.add(top);
+      return g;
+    }
+
+    const darkTireMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.92 });
+    const rimMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.18 });
+    const chromeMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.9, roughness: 0.15 });
+    const winMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.8, roughness: 0.1 });
+    const headLightMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+    const tailLightMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+
+    function addCarWheel(parent, x, z, r = 0.35) {
+      const tire = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.26, 18), darkTireMat);
+      tire.rotation.z = Math.PI / 2; tire.position.set(x, r, z); parent.add(tire);
+      const rim = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.6, r * 0.6, 0.28, 12), rimMat);
+      rim.rotation.z = Math.PI / 2; rim.position.set(x, r, z); parent.add(rim);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.2, r * 0.2, 0.30, 8), darkTireMat);
+      hub.rotation.z = Math.PI / 2; hub.position.set(x, r, z); parent.add(hub);
+    }
+
+    // Ô tô chi tiết hơn: cản, lưới tản nhiệt, kính nghiêng, gương chiếu hậu
+    function createNiceCar(colorHex) {
+      const g = new THREE.Group();
+      const bodyMat = new THREE.MeshStandardMaterial({ color: colorHex, metalness: 0.62, roughness: 0.20 });
+      const base = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.56, 4.35), bodyMat);
+      base.position.set(0, 0.56, 0); base.castShadow = true; g.add(base);
+      const bumperF = new THREE.Mesh(new THREE.BoxGeometry(1.98, 0.22, 0.28), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 }));
+      bumperF.position.set(0, 0.38, -2.18); g.add(bumperF);
+      const bumperR = bumperF.clone(); bumperR.position.z = 2.18; g.add(bumperR);
+      const grille = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.22, 0.06), chromeMat);
+      grille.position.set(0, 0.56, -2.19); g.add(grille);
+
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.56, 2.2), bodyMat);
+      cabin.position.set(0, 1.12, -0.05); cabin.castShadow = true; g.add(cabin);
+      const glass = new THREE.Mesh(new THREE.BoxGeometry(1.70, 0.42, 1.92), winMat);
+      glass.position.set(0, 1.12, -0.05); g.add(glass);
+
+      // Gương chiếu hậu hai bên
+      [-1.02, 1.02].forEach((mx) => {
+        const mir = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.14), bodyMat);
+        mir.position.set(mx, 0.94, -0.95); g.add(mir);
+      });
+
+      addCarWheel(g, -0.92, 1.32); addCarWheel(g, 0.92, 1.32);
+      addCarWheel(g, -0.92, -1.32); addCarWheel(g, 0.92, -1.32);
+      [-0.68, 0.68].forEach((x) => {
+        const hl = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.14, 0.08), headLightMat); hl.position.set(x, 0.64, -2.18); g.add(hl);
+        const tl = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.14, 0.08), tailLightMat); tl.position.set(x, 0.64, 2.18); g.add(tl);
+      });
+      return g;
+    }
+
+    // Xe buýt TP.HCM chi tiết hơn
+    function createNiceBus() {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(2.42, 2.55, 7.6), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.32, metalness: 0.25 }));
+      body.position.set(0, 1.6, 0); body.castShadow = true; g.add(body);
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.46, 0.28, 7.62), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+      stripe.position.set(0, 0.95, 0); g.add(stripe);
+      const sideGlass = new THREE.Mesh(new THREE.BoxGeometry(2.46, 0.95, 6.6), winMat);
+      sideGlass.position.set(0, 2.0, 0); g.add(sideGlass);
+      const routeLed = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.26, 0.06), new THREE.MeshBasicMaterial({ color: 0xf59e0b }));
+      routeLed.position.set(0, 2.68, -3.81); g.add(routeLed);
+      const door = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.9, 1.0), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+      door.position.set(1.22, 1.32, -2.2); g.add(door);
+      [-1.32, 1.32].forEach((mx) => {
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.06, 0.06), darkTireMat); arm.position.set(mx, 1.95, -3.65); g.add(arm);
+        const mir = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.28, 0.14), darkTireMat); mir.position.set(mx + (mx > 0 ? 0.1 : -0.1), 1.85, -3.65); g.add(mir);
+      });
+      addCarWheel(g, -1.16, 2.35, 0.46); addCarWheel(g, 1.16, 2.35, 0.46);
+      addCarWheel(g, -1.16, -2.35, 0.46); addCarWheel(g, 1.16, -2.35, 0.46);
+      return g;
+    }
+
+    // Xe máy chi tiết hơn (yếm, đèn, gương, bô xe, người lái bo tròn)
+    function createNiceMotorbike(colorHex) {
+      const g = new THREE.Group();
+      [-0.58, 0.58].forEach((z) => {
+        const w = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.06, 10, 20), darkTireMat);
+        w.rotation.y = Math.PI / 2; w.position.set(0, 0.32, z); g.add(w);
+        const r = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.08, 12), rimMat);
+        r.rotation.z = Math.PI / 2; r.position.set(0, 0.32, z); g.add(r);
+      });
+      const bodyMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.25, metalness: 0.42 });
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.46, 1.32), bodyMat);
+      frame.position.set(0, 0.62, 0.02); frame.castShadow = true; g.add(frame);
+      const shield = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.56, 0.22), bodyMat);
+      shield.position.set(0, 0.78, -0.44); shield.rotation.x = 0.2; g.add(shield);
+      const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.055, 0.72, 8), chromeMat);
+      exhaust.rotation.x = Math.PI / 2 - 0.12; exhaust.position.set(0.26, 0.42, 0.42); g.add(exhaust);
+      const hbar = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.76, 8), darkTireMat);
+      hbar.rotation.z = Math.PI / 2; hbar.position.set(0, 1.15, -0.46); g.add(hbar);
+      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.08), headLightMat);
+      hl.position.set(0, 1.12, -0.54); g.add(hl);
+      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.08, 0.06), tailLightMat);
+      tl.position.set(0, 0.76, 0.68); g.add(tl);
+      [-0.36, 0.36].forEach((mx) => {
+        const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.18, 6), chromeMat);
+        stalk.position.set(mx, 1.24, -0.46); g.add(stalk);
+        const mir = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.07, 0.03), darkTireMat);
+        mir.position.set(mx, 1.33, -0.46); g.add(mir);
+      });
+
+      const rider = createHumanMesh(true);
+      rider.mesh.rotation.y = Math.PI;
+      rider.mesh.position.set(0, 0.38, 0.16);
+      g.add(rider.mesh);
+      const helm = new THREE.Mesh(new THREE.SphereGeometry(0.185, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), bodyMat);
+      helm.position.set(0, 1.62, 0.16); g.add(helm);
+      return g;
+    }
+
+    const curbMat = new THREE.MeshStandardMaterial({ color: 0xd6b47c, roughness: 0.9 });
+    const worldGroup = new THREE.Group();
+    scene.add(worldGroup);
+
+    let trees = [], carts = [], lampBulbs = [], shopVisitors = [];
+    let redMats = [], yellowMats = [], greenMats = [], crossWalkers = [];
+    let policeArm = null, sidewalkPeds = [];
+
+    function buildJunctionEnd(baseTex, zPos, isBackEnd, routeIdx) {
+      const route = ROUTES[routeIdx];
+      const signDir = isBackEnd ? 1 : -1;
+      const innerR = TURN_RADIUS - ROAD_HALF_W;
+      const outerR = TURN_RADIUS + ROAD_HALF_W;
+
+      [-1, 1].forEach((dir) => {
+        const cx = dir < 0 ? -TURN_RADIUS : TURN_RADIUS;
+        const thetaStart = isBackEnd ? (dir < 0 ? -Math.PI / 2 : Math.PI) : (dir < 0 ? 0 : Math.PI / 2);
+        const curveRoad = new THREE.Mesh(
+          new THREE.RingGeometry(innerR, outerR, 36, 1, thetaStart, Math.PI / 2),
+          new THREE.MeshStandardMaterial({ map: baseTex, roughness: 0.88, side: THREE.DoubleSide })
+        );
+        curveRoad.rotation.x = -Math.PI / 2; curveRoad.position.set(cx, 0.025, zPos); worldGroup.add(curveRoad);
+        const curbOut = new THREE.Mesh(new THREE.RingGeometry(outerR, outerR + 1.9, 36, 1, thetaStart, Math.PI / 2), curbMat);
+        curbOut.rotation.x = -Math.PI / 2; curbOut.position.set(cx, 0.14, zPos); worldGroup.add(curbOut);
+        const curbIn = new THREE.Mesh(new THREE.RingGeometry(innerR - 1.6, innerR, 36, 1, thetaStart, Math.PI / 2), curbMat);
+        curbIn.rotation.x = -Math.PI / 2; curbIn.position.set(cx, 0.14, zPos); worldGroup.add(curbIn);
+        const afterTex = baseTex.clone(); afterTex.needsUpdate = true; afterTex.repeat.set(1, 16);
+        const afterRoad = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_HALF_W * 2, 260), new THREE.MeshStandardMaterial({ map: afterTex, roughness: 0.88 }));
+        afterRoad.rotation.x = -Math.PI / 2; afterRoad.rotation.z = Math.PI / 2;
+        afterRoad.position.set(dir * (TURN_RADIUS + 130), 0.02, zPos + signDir * TURN_RADIUS); worldGroup.add(afterRoad);
+        const swAfter = new THREE.Mesh(new THREE.BoxGeometry(260, 0.25, 8), sidewalkMat);
+        swAfter.position.set(dir * (TURN_RADIUS + 130), 0.125, zPos + signDir * TURN_RADIUS - ROAD_HALF_W - 4); worldGroup.add(swAfter);
+        const swAfter2 = swAfter.clone(); swAfter2.position.z = zPos + signDir * TURN_RADIUS + ROAD_HALF_W + 4; worldGroup.add(swAfter2);
+        for (let j = 0; j < 20; j++) {
+          const bx = dir * (TURN_RADIUS + 6 + j * 12);
+          [-1, 1].forEach((sideZ) => {
+            const b = j % 2 === 0
+              ? createResidentialHouse(sideZ, j + (sideZ > 0 ? 1 : 0))
+              : createLabeledBuilding("company", EXTRA_COMPANIES[(j + routeIdx) % EXTRA_COMPANIES.length], sideZ, (j % 4) * 3);
+            b.rotation.y = Math.PI / 2;
+            b.position.set(bx, 0, zPos + signDir * TURN_RADIUS + sideZ * (ROAD_HALF_W + 12));
+            worldGroup.add(b);
+          });
+        }
+      });
+
+      for (let i = -6; i <= 6; i++) {
+        const b = i % 2 === 0
+          ? createLabeledBuilding("mall", route.mall, isBackEnd ? -1 : 1, (Math.abs(i) % 3) * 4)
+          : createResidentialHouse(isBackEnd ? -1 : 1, Math.abs(i) + 2);
+        b.rotation.y = isBackEnd ? Math.PI / 2 : -Math.PI / 2;
+        b.position.set(i * 12, 0, zPos + signDir * (outerR + 12));
+        worldGroup.add(b);
+      }
+    }
+
+    function buildWorldForRoute(routeIdx) {
+      while (worldGroup.children.length > 0) worldGroup.remove(worldGroup.children[0]);
+      trees = []; carts = []; lampBulbs = []; shopVisitors = [];
+      redMats = []; yellowMats = []; greenMats = []; crossWalkers = []; sidewalkPeds = [];
+
+      const route = ROUTES[routeIdx];
+      const baseTex = route.twoWay ? roadTexTwoWay : roadTexOneWay;
+      const straightTex = baseTex.clone(); straightTex.needsUpdate = true; straightTex.repeat.set(1, 36);
+      const roadGeo = new THREE.PlaneGeometry(ROAD_HALF_W * 2, STRAIGHT_LEN + 24, 1, 96);
+      const posAttr = roadGeo.attributes.position;
+      for (let i = 0; i < posAttr.count; i++) {
+        posAttr.setZ(i, getBridgeElevation(posAttr.getY(i) + (STRAIGHT_LEN / 2 - 12), route.hasBridge));
+      }
+      roadGeo.computeVertexNormals();
+      const straightRoad = new THREE.Mesh(roadGeo, new THREE.MeshStandardMaterial({ map: straightTex, roughness: 0.88 }));
+      straightRoad.rotation.x = -Math.PI / 2;
+      straightRoad.position.set(0, 0.02, -STRAIGHT_LEN / 2 + 12);
+      straightRoad.receiveShadow = true;
+      worldGroup.add(straightRoad);
+
+      if (route.hasBridge) {
+        const railMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.45 });
+        const pierMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.9 });
+        const midS = (BRIDGE_START + BRIDGE_END) / 2;
+        const midY = getBridgeElevation(midS, true);
+        [-ROAD_HALF_W - 0.8, ROAD_HALF_W + 0.8].forEach((tx) => {
+          const pylon = new THREE.Mesh(new THREE.BoxGeometry(1.1, 24, 1.4), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+          pylon.position.set(tx, midY + 11, -midS); worldGroup.add(pylon);
+        });
+        const crossBeam = new THREE.Mesh(new THREE.BoxGeometry(ROAD_HALF_W * 2 + 3.0, 1.2, 1.2), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+        crossBeam.position.set(0, midY + 20, -midS); worldGroup.add(crossBeam);
+        for (let s = BRIDGE_START; s <= BRIDGE_END; s += 6) {
+          const y = getBridgeElevation(s, true);
+          [-ROAD_HALF_W - 0.2, ROAD_HALF_W + 0.2].forEach((rx) => {
+            const post = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.45, 0.24), railMat); post.position.set(rx, y + 0.72, -s); worldGroup.add(post);
+            const rail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.18, 6.2), railMat); rail.position.set(rx, y + 1.38, -s - 3); worldGroup.add(rail);
+            if (Math.abs(s - midS) > 8 && s % 12 === 0) {
+              worldGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(rx, midY + 18, -midS), new THREE.Vector3(rx, y + 1.2, -s)]), new THREE.LineBasicMaterial({ color: 0xe2e8f0 })));
+            }
+          });
+          if (y > 1.0 && s % 18 === 0) {
+            const pier = new THREE.Mesh(new THREE.BoxGeometry(ROAD_HALF_W * 2 - 1.5, y, 1.4), pierMat); pier.position.set(0, y / 2, -s); worldGroup.add(pier);
+          }
+        }
+        const bSign = new THREE.Mesh(new THREE.BoxGeometry(5.4, 1.0, 0.22), new THREE.MeshBasicMaterial({ map: makeTextTexture(route.bridgeName.toUpperCase(), "#0284c7", "#ffffff", 512, 96, 36) }));
+        bSign.position.set(0, 5.2, -BRIDGE_START); worldGroup.add(bSign);
+      }
+
+      const swGeo = new THREE.BoxGeometry(8.5, 0.25, STRAIGHT_LEN + 24);
+      const swL = new THREE.Mesh(swGeo, sidewalkMat);
+      swL.position.set(-ROAD_HALF_W - 4.25, 0.125, -STRAIGHT_LEN / 2 + 12); swL.receiveShadow = true; worldGroup.add(swL);
+      const swR = swL.clone(); swR.position.x = ROAD_HALF_W + 4.25; worldGroup.add(swR);
+
+      buildJunctionEnd(baseTex, -STRAIGHT_LEN, false, routeIdx);
+      buildJunctionEnd(baseTex, 0, true, routeIdx);
+
+      const cartTypes = ["hutieu", "banhcanh", "nuoc"];
+      const totalBuildings = Math.floor(STRAIGHT_LEN / 12);
+      for (let i = 0; i < totalBuildings; i++) {
+        const z = -6 - i * 12;
+        if (route.hasBridge && -z > BRIDGE_START + 4 && -z < BRIDGE_END - 4) continue;
+        [-1, 1].forEach((side) => {
+          const seed = i * 2 + (side > 0 ? 1 : 0) + routeIdx * 7;
+          let bldg, hasVisitor = false;
+          if (i === 5 && side === -1) { bldg = createLabeledBuilding("chicken", route.chicken, side, 0); hasVisitor = true; }
+          else if (i === 10 && side === 1) { bldg = createLabeledBuilding("mall", route.mall, side, 6); hasVisitor = true; }
+          else if (i === 16 && side === -1) { bldg = createLabeledBuilding("cinema", route.cinema, side, 4); hasVisitor = true; }
+          else if (i === 28 && side === 1) { bldg = createLabeledBuilding("company", route.company, side, 10); hasVisitor = true; }
+          else if (i === 34 && side === -1) bldg = createSchoolBuilding(side);
+          else if (seed % 5 === 0) bldg = createLabeledBuilding("company", EXTRA_COMPANIES[seed % EXTRA_COMPANIES.length], side, (seed % 4) * 5);
+          else if (seed % 5 === 1) { bldg = createLabeledBuilding("barber", BARBER_NAMES[seed % BARBER_NAMES.length], side, (seed % 3) * 2); hasVisitor = true; }
+          else if (seed % 5 === 2) bldg = createLabeledBuilding("hardware", HARDWARE_NAMES[seed % HARDWARE_NAMES.length], side, (seed % 2) * 2);
+          else if (seed % 5 === 3) { bldg = createLabeledBuilding("cafe", CAFE_NAMES[seed % CAFE_NAMES.length], side, (seed % 3) * 3); hasVisitor = true; }
+          else bldg = createResidentialHouse(side, seed);
+          bldg.position.set(side * (ROAD_HALF_W + 12.2), 0, z);
+          worldGroup.add(bldg);
+
+          if (hasVisitor || i % 6 === 2) {
+            const v = createHumanMesh(false);
+            const innerX = side * (ROAD_HALF_W + 8.0), outerX = side * (ROAD_HALF_W + 1.8);
+            v.mesh.position.set(outerX, 0.25, z + 0.5);
+            worldGroup.add(v.mesh);
+            shopVisitors.push({ ...v, innerX, outerX, phase: Math.random() * Math.PI * 2, speed: 0.7 + Math.random() * 0.6, side });
+          }
+
+          if (i % 4 === (side > 0 ? 0 : 2)) {
+            const cKind = cartTypes[seed % cartTypes.length];
+            const cart = createStreetCartWithDiners(cKind);
+            const cx = side * (ROAD_HALF_W + 2.4), cz = z + 2.5;
+            cart.position.set(cx, 0.25, cz);
+            if (side === 1) cart.rotation.y = Math.PI;
+            worldGroup.add(cart);
+            carts.push({ x: cx, s: -cz, side, kind: cKind, cooldown: 0 });
+          }
+
+          if (i % 2 === 0) {
+            const tree = createTree();
+            tree.position.set(side * (ROAD_HALF_W + 4.4), 0.2, z - 4);
+            worldGroup.add(tree);
+            trees.push({ x: tree.position.x, s: -tree.position.z });
+          }
+
+          if (i % 3 === 0) {
+            const lampPole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 6.2, 6), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+            lampPole.position.set(side * (ROAD_HALF_W + 0.9), 3.1, z + 3); worldGroup.add(lampPole);
+            const bulbMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+            const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 8), bulbMat);
+            bulb.position.set(side * (ROAD_HALF_W + 0.4), 6.2, z + 3); worldGroup.add(bulb);
+            lampBulbs.push(bulbMat);
+          }
+        });
+      }
+
+      const signalGroup = new THREE.Group();
+      const poleMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.4 });
+      const pL = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 6.2, 8), poleMat); pL.position.set(-7.6, 3.1, 0); signalGroup.add(pL);
+      const pR = pL.clone(); pR.position.x = 7.6; signalGroup.add(pR);
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 15.4, 8), poleMat); bar.rotation.z = Math.PI / 2; bar.position.set(0, 6.1, 0); signalGroup.add(bar);
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.9, 0.5), new THREE.MeshStandardMaterial({ color: 0x111827 }));
+      box.position.set(3.2, 5.7, 0); signalGroup.add(box);
+
+      const rMat = new THREE.MeshBasicMaterial({ color: 0x3b1212 });
+      const yMat = new THREE.MeshBasicMaterial({ color: 0x3b3112 });
+      const gMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
+      redMats.push(rMat); yellowMats.push(yMat); greenMats.push(gMat);
+
+      [0.26, -0.26].forEach((zOff) => {
+        const rotY = zOff < 0 ? Math.PI : 0;
+        const rBulb = new THREE.Mesh(new THREE.CircleGeometry(0.22, 16), rMat); rBulb.position.set(3.2, 6.25, zOff); rBulb.rotation.y = rotY; signalGroup.add(rBulb);
+        const yBulb = new THREE.Mesh(new THREE.CircleGeometry(0.22, 16), yMat); yBulb.position.set(3.2, 5.7, zOff); yBulb.rotation.y = rotY; signalGroup.add(yBulb);
+        const gBulb = new THREE.Mesh(new THREE.CircleGeometry(0.22, 16), gMat); gBulb.position.set(3.2, 5.15, zOff); gBulb.rotation.y = rotY; signalGroup.add(gBulb);
+      });
+
+      const stopLine = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_HALF_W * 2 - 0.8, 0.75), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      stopLine.rotation.x = -Math.PI / 2; stopLine.position.set(0, 0.045, 4.3); signalGroup.add(stopLine);
+      if (route.twoWay) {
+        const stopLineBack = stopLine.clone(); stopLineBack.position.set(0, 0.045, -4.3); signalGroup.add(stopLineBack);
+      }
+
+      for (let x = -6; x <= 6; x += 1.6) {
+        const st = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 3.0), new THREE.MeshBasicMaterial({ color: 0xe5e7eb }));
+        st.rotation.x = -Math.PI / 2; st.position.set(x, 0.04, 0); signalGroup.add(st);
+      }
+
+      const cop = createHumanMesh(false, 0xcab058);
+      const copVest = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.36, 0.28), new THREE.MeshStandardMaterial({ color: 0x84cc16 }));
+      copVest.position.set(0, 1.02, 0); cop.mesh.add(copVest);
+      policeArm = new THREE.Group(); policeArm.position.set(-0.3, 1.25, 0);
+      const baton = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.58, 8), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+      baton.position.set(0, -0.35, 0.15); baton.rotation.x = Math.PI / 2; policeArm.add(baton);
+      cop.mesh.add(policeArm); cop.mesh.position.set(7.9, 0.25, 3.6); signalGroup.add(cop.mesh);
+
+      [-1, 1].forEach((side, idx) => {
+        const w = createHumanMesh(false);
+        const startX = side * 6.9;
+        w.mesh.position.set(startX, 0.05, -0.6 + idx * 1.2);
+        w.mesh.rotation.y = side === -1 ? Math.PI / 2 : -Math.PI / 2;
+        signalGroup.add(w.mesh);
+        crossWalkers.push({ ...w, dir: -side, baseX: startX, targetX: -startX, phase: 0, walkSpeed: 1.0, crossing: false });
+      });
+
+      signalGroup.position.set(0, 0, -LIGHT_S);
+      worldGroup.add(signalGroup);
+
+      for (let i = 0; i < 16; i++) {
+        const p = createHumanMesh(false);
+        const side = i % 2 === 0 ? -1 : 1;
+        const s = 30 + i * 30;
+        const x = side * (ROAD_HALF_W + 1.8 + (i % 3) * 0.5);
+        p.mesh.position.set(x, 0.25, -s);
+        worldGroup.add(p.mesh);
+        sidewalkPeds.push({ ...p, s, x, dir: i % 2 === 0 ? 1 : -1, phase: Math.random() * 5, cooldown: 0 });
+      }
+    }
+
+    let signalPhase = "green", signalClock = 0, signalDuration = 7;
+    function updateSignalColors() {
+      redMats.forEach((m) => m.color.setHex(signalPhase === "red" ? 0xef4444 : 0x3b1212));
+      yellowMats.forEach((m) => m.color.setHex(signalPhase === "yellow" ? 0xfacc15 : 0x3b3112));
+      greenMats.forEach((m) => m.color.setHex(signalPhase === "green" ? 0x22c55e : 0x123b20));
+      const leftSec = Math.max(0, Math.ceil(signalDuration - signalClock));
+      signalBadge.className = "signal-pill " + (signalPhase === "green" ? "" : signalPhase);
+      signalBadge.textContent = signalPhase === "green" ? `ĐÈN XANH (${leftSec}s)` : signalPhase === "yellow" ? `ĐÈN VÀNG (${leftSec}s)` : `ĐÈN ĐỎ (${leftSec}s)`;
+    }
+
+    // Xe đạp + người chơi tạo hình chi tiết giống thật hơn
+    const player = new THREE.Group();
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.72, roughness: 0.24 });
+
+    function makeSpokedWheel(zPos) {
+      const wg = new THREE.Group();
+      const tire = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.052, 12, 28), darkTireMat);
+      tire.rotation.y = Math.PI / 2; tire.castShadow = true; wg.add(tire);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.365, 0.02, 8, 24), rimMat);
+      rim.rotation.y = Math.PI / 2; wg.add(rim);
+      for (let i = 0; i < 6; i++) {
+        const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.72, 6), rimMat);
+        sp.rotation.x = (i * Math.PI) / 6;
+        wg.add(sp);
+      }
+      wg.position.set(0, 0.45, zPos);
+      return wg;
+    }
+
+    const backWheel = makeSpokedWheel(0.66); player.add(backWheel);
+    const frontWheel = makeSpokedWheel(-0.74); player.add(frontWheel);
+
+    // Khung tam giác xe đạp
+    const topTube = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 1.05, 8), frameMat);
+    topTube.rotation.x = Math.PI / 2 - 0.1; topTube.position.set(0, 0.90, -0.05); player.add(topTube);
+    const downTube = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.02, 8), frameMat);
+    downTube.rotation.x = Math.PI / 2 + 0.45; downTube.position.set(0, 0.68, -0.18); player.add(downTube);
+    const seatPost = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.028, 0.68, 8), chromeMat);
+    seatPost.position.set(0, 0.88, 0.24); player.add(seatPost);
+    const saddle = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.07, 0.34), darkTireMat);
+    saddle.position.set(0, 1.15, 0.24); player.add(saddle);
+    const fork = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.88, 8), frameMat);
+    fork.position.set(0, 0.86, -0.62); fork.rotation.x = -0.22; player.add(fork);
+
+    // Ghi-đông + tay nắm cao su + giỏ xe
+    const handleBar = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.88, 8), chromeMat);
+    handleBar.rotation.z = Math.PI / 2; handleBar.position.set(0, 1.28, -0.56); player.add(handleBar);
+    [-0.4, 0.4].forEach((gx) => {
+      const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.18, 8), darkTireMat);
+      grip.rotation.z = Math.PI / 2; grip.position.set(gx, 1.28, -0.56); player.add(grip);
+    });
+    const basket = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.24, 0.26), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 }));
+    basket.position.set(0, 1.12, -0.78); player.add(basket);
+    const rearLight = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.06, 0.05), tailLightMat);
+    rearLight.position.set(0, 0.92, 0.66); player.add(rearLight);
+
+    // Người chơi bo tròn + ba lô + mũ bảo hiểm có kính
+    const skinMatP = new THREE.MeshStandardMaterial({ color: 0xe8b88a, roughness: 0.65 });
+    const legMatP = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
+    const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.07, 0.64, 10), legMatP);
+    legL.position.set(-0.18, 0.76, 0.08); player.add(legL);
+    const legR = legL.clone(); legR.position.x = 0.18; player.add(legR);
+
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.18, 0.62, 12), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.7 }));
+    torso.scale.set(1.15, 1, 0.78); torso.position.set(0, 1.38, 0.08); torso.rotation.x = 0.24; torso.castShadow = true; player.add(torso);
+
+    // Hai tay vươn bám vào ghi-đông
+    [-0.25, 0.25].forEach((ax) => {
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.05, 0.64, 8), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+      arm.position.set(ax * 1.15, 1.38, -0.24);
+      arm.rotation.x = 1.25;
+      arm.rotation.z = ax < 0 ? -0.18 : 0.18;
+      player.add(arm);
+    });
+
+    const backpack = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.50, 0.22), new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.75 }));
+    backpack.position.set(0, 1.38, 0.28); backpack.rotation.x = 0.24; player.add(backpack);
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.185, 16, 16), skinMatP);
+    head.position.set(0, 1.88, -0.02); player.add(head);
+    const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.215, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.28, metalness: 0.2 }));
+    helmet.position.set(0, 1.90, -0.02); player.add(helmet);
+    scene.add(player);
+
+    const entities = [];
+    const vehColors = [0xef4444, 0x3b82f6, 0xf59e0b, 0x10b981, 0xec4899, 0xe2e8f0];
+    function spawnEntities() {
+      entities.forEach((e) => worldGroup.remove(e.mesh));
+      entities.length = 0;
+      const isTwoWay = ROUTES[state.routeIdx].twoWay;
+      for (let i = 0; i < 24; i++) {
+        const s = 35 + i * 21;
+        const lane = [-4.2, -1.8, 1.8, 4.2][i % 4];
+        const roll = Math.random();
+        let kind, mesh, speed = 0, pts = 0, label = "";
+        const dirSign = isTwoWay ? (lane < 0 ? -1 : 1) : 1;
+
+        if (roll < 0.26) { kind = "car"; speed = dirSign * (9.5 + (i % 3)); mesh = createNiceCar(vehColors[i % vehColors.length]); }
+        else if (roll < 0.38) { kind = "bus"; speed = dirSign * 9.0; mesh = createNiceBus(); }
+        else if (roll < 0.66) { kind = "motorbike"; speed = dirSign * (11 + (i % 3)); mesh = createNiceMotorbike(vehColors[(i + 2) % vehColors.length]); }
+        else if (roll < 0.80) {
+          kind = "pothole"; speed = 0;
+          mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.8, 0.06, 16), new THREE.MeshStandardMaterial({ color: 0x111827 }));
+          mesh.position.y = 0.04;
+        } else {
+          kind = "food"; speed = 0;
+          const isCoffee = Math.random() < 0.5;
+          pts = isCoffee ? 15 : 20;
+          label = isCoffee ? "CÀ PHÊ SỮA ĐÁ +15!" : "BÁNH MÌ SÀI GÒN +20!";
+          mesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), new THREE.MeshStandardMaterial({ color: isCoffee ? 0xf59e0b : 0xfde047, emissive: isCoffee ? 0x78350f : 0xca8a04, emissiveIntensity: 0.45 }));
+          mesh.position.y = 1.05;
+        }
+        worldGroup.add(mesh);
+        entities.push({ mesh, kind, s, lane, speed, pts, label, cooldown: 0 });
+      }
+    }
+
+    function closeShopModal() { shopModal.classList.remove("show"); activeShopCart = null; }
+    function standUpFromEating() {
+      if (!isEating) return;
+      isEating = false; isDragging = false;
+      if (eatSetGroup) { scene.remove(eatSetGroup); eatSetGroup = null; }
+      player.visible = true;
+      eatBanner.classList.remove("show");
+      showToast("🚲 Đứng dậy rồi, đạp xe tiếp thôi!", "scold-back");
+    }
+
+    btnBuyTakeaway.onclick = () => {
+      if (!activeShopCart) return;
+      state.score += 25; activeShopCart.cooldown = 6.0;
+      showToast("🥡 Đã mua mang đi! (+25 điểm)", "scold-back");
+      closeShopModal();
+    };
+    btnSitEat.onclick = () => {
+      if (!activeShopCart) return;
+      const cart = activeShopCart;
+      cart.cooldown = 8.0; isEating = true; state.speed = 0;
+      state.score += 40; if (state.hp < 3) state.hp++;
+      if (eatSetGroup) scene.remove(eatSetGroup);
+      eatSetGroup = createDiningSet(cart.kind);
+      const seatX = cart.x + (cart.side < 0 ? 1.0 : -1.0);
+      const seatZ = -cart.s - 1.2;
+      eatSetGroup.position.set(seatX, 0.25, seatZ);
+      eatSetGroup.rotation.y = cart.side < 0 ? -Math.PI / 2 : Math.PI / 2;
+      scene.add(eatSetGroup);
+      eatOrigin.set(seatX, 1.15, seatZ);
+      eatYaw = cart.side < 0 ? -0.9 : 0.9; eatPitch = 0.28; eatDist = 3.1;
+      player.visible = false;
+      const info = SHOP_MENU[cart.kind] || SHOP_MENU.hutieu;
+      eatBannerText.textContent = `${info.title} • Kéo chuột xoay ngắm đường phố (+40đ, +1❤️)`;
+      eatBanner.classList.add("show");
+      closeShopModal();
+    };
+    btnSkipShop.onclick = () => { if (activeShopCart) activeShopCart.cooldown = 4.0; closeShopModal(); };
+    btnStandUp.onclick = standUpFromEating;
+
+    renderer.domElement.addEventListener("pointerdown", (e) => {
+      if (!isEating) return;
+      isDragging = true; lastMouseX = e.clientX; lastMouseY = e.clientY;
+    });
+    window.addEventListener("pointermove", (e) => {
+      if (!isEating || !isDragging) return;
+      eatYaw -= (e.clientX - lastMouseX) * 0.008;
+      eatPitch = Math.max(0.08, Math.min(1.15, eatPitch + (e.clientY - lastMouseY) * 0.006));
+      lastMouseX = e.clientX; lastMouseY = e.clientY;
+    });
+    window.addEventListener("pointerup", () => { isDragging = false; });
+    renderer.domElement.addEventListener("wheel", (e) => {
+      if (!isEating) return;
+      eatDist = Math.max(1.8, Math.min(6.5, eatDist + e.deltaY * 0.003));
+    }, { passive: true });
+
+    const keys = {};
+    let state;
+    const routeHistory = [];
+
+    function enterRoute(idx, fromBack = false) {
+      standUpFromEating(); closeShopModal();
+      fadeTurn.classList.add("show"); setTimeout(() => fadeTurn.classList.remove("show"), 180);
+      state.routeIdx = idx; state.s = fromBack ? STRAIGHT_LEN - 12 : 4;
+      state.heading = fromBack ? -1 : 1; state.checkedLight = fromBack;
+      state.uturning = false; state.uturnAngle = fromBack ? Math.PI : 0;
+      buildWorldForRoute(idx); spawnEntities();
+      const r = ROUTES[idx];
+      showToast(`${fromBack ? "↩️ Quay về" : "🚲 Đã vào"} ${r.name} • ${r.twoWay ? "2 chiều (vạch vàng)" : "1 chiều (vạch trắng)"}`, "scold-back");
+      updateHud();
+    }
+
+    function setTurnChoice(dir) {
+      if (state.s > STRAIGHT_LEN || state.s < 0) return;
+      state.turnDir = dir;
+      optLeft.classList.toggle("selected", dir < 0);
+      optRight.classList.toggle("selected", dir > 0);
+    }
+    optLeft.onclick = () => setTurnChoice(-1);
+    optRight.onclick = () => setTurnChoice(1);
+
+    function tryUTurn() {
+      if (!ROUTES[state.routeIdx].twoWay) { showToast("🚫 Đường này là 1 CHIỀU (vạch trắng), cấm quay đầu!", "angry"); return; }
+      if (state.uturning || isEating) return;
+      state.uturning = true; state.uturnStartAngle = state.uturnAngle; state.uturnTargetAngle = state.uturnAngle + Math.PI; state.uturnProgress = 0;
+      showToast("🔄 Đang quay đầu xe 180°...", "scold-back");
+    }
+
+    ROUTES.forEach((r, idx) => {
+      const btn = document.createElement("button"); btn.type = "button"; btn.className = "pill";
+      btn.textContent = `${idx + 1}. ${r.name} ${r.twoWay ? "(2C)" : "(1C)"}${r.hasBridge ? " 🌉" : ""}`;
+      btn.onclick = () => { routeHistory.push(state.routeIdx); enterRoute(idx, false); };
+      routeBar.appendChild(btn);
+    });
+
+    function showToast(msg, mode = "") {
+      toastEl.textContent = msg;
+      toastEl.className = "toast show" + (mode === true || mode === "angry" ? " angry" : mode === "scold-back" ? " scold-back" : "");
+      state.toastTimer = mode ? 2.6 : 1.9;
+    }
+
+    function triggerImpact(penaltyPts, msg, mode = "angry") {
+      if (state.invuln > 0) return;
+      state.invuln = 0.7; state.shakeTime = 0.3; state.hitFlash = 0.16;
+      state.speed = Math.max(2, state.speed * 0.25);
+      state.score = Math.max(0, state.score - penaltyPts);
+      state.hp--;
+      showToast(msg, mode);
+      if (state.hp <= 0) {
+        state.hp = 0; state.gameOver = true; standUpFromEating(); closeShopModal();
+        finalScoreText.textContent = `Điểm: ${state.score} • Kỷ lục: ${bestScore}`;
+        gameOverEl.classList.add("show");
+      }
+    }
+
+    function resetGame() {
+      routeHistory.length = 0;
+      if (eatSetGroup) { scene.remove(eatSetGroup); eatSetGroup = null; }
+      isEating = false; isDragging = false; player.visible = true;
+      eatBanner.classList.remove("show"); closeShopModal();
+      state = {
+        s: 4, heading: 1, totalDist: 0, gameMinutes: 6 * 60 + 30, routeIdx: 0, turnDir: -1,
+        lane: 2.0, speed: 15, hopY: 0, vHop: 0, pedalPhase: 0, score: 0, hp: 3,
+        uturning: false, uturnProgress: 0, uturnStartAngle: 0, uturnTargetAngle: 0, uturnAngle: 0,
+        checkedLight: false, toastTimer: 0, invuln: 0, shakeTime: 0, hitFlash: 0, gameOver: false
+      };
+      setTurnChoice(-1); buildWorldForRoute(0); spawnEntities();
+      gameOverEl.classList.remove("show"); updateHud();
+    }
+
+    function updateHud() {
+      const route = ROUTES[state.routeIdx];
+      routeLabel.textContent = route.name; districtLabel.textContent = route.district;
+      surfaceBadge.textContent = isEating ? "Đang ngồi ăn tại quán" : Math.abs(state.lane) > ROAD_HALF_W ? "Đang đi: Trên lề (vỉa hè)" : "Đang đi: Lòng đường";
+      surfaceBadge.style.color = isEating ? "#38bdf8" : Math.abs(state.lane) > ROAD_HALF_W ? "#fbbf24" : "#38bdf8";
+      wayBadge.className = "way-pill " + (route.twoWay ? "twoway" : "oneway");
+      wayBadge.textContent = route.twoWay ? "2 CHIỀU • VẠCH VÀNG" : "1 CHIỀU • VẠCH TRẮNG";
+      bridgeBadge.classList.toggle("show", Boolean(route.hasBridge));
+      if (route.hasBridge) bridgeBadge.textContent = `🌉 ${route.bridgeName}`;
+      timeLabel.textContent = `${String(Math.floor((state.gameMinutes / 60) % 24)).padStart(2, "0")}:${String(Math.floor(state.gameMinutes % 60)).padStart(2, "0")}`;
+      kmLabel.textContent = `${(state.totalDist / 1000).toFixed(2)} km`;
+      scoreLabel.textContent = state.score; bestLabel.textContent = bestScore;
+      hpLabel.textContent = "❤️".repeat(Math.max(0, state.hp)) || "0";
+      progressBar.style.width = `${Math.min(100, Math.max(0, (state.s / TOTAL_SEG_LEN) * 100))}%`;
+      document.querySelectorAll(".pill").forEach((el, i) => el.classList.toggle("active", i === state.routeIdx));
+      optLeft.textContent = `⬅️ Trái (Q): ${ROUTES[route.left].name}`;
+      optRight.textContent = `➡️ Phải (E): ${ROUTES[route.right].name}`;
+      const nearEnd = state.heading > 0 && state.s > STRAIGHT_LEN - 95 && state.s < STRAIGHT_LEN + 10;
+      const nearStartReverse = state.heading < 0 && state.s < 95 && state.s > -CURVE_LEN;
+      turnBanner.classList.toggle("show", !isEating && (nearEnd || nearStartReverse));
+      turnPromptText.textContent = nearStartReverse ? "Về ngã rẽ cũ:" : "Sắp tới ngã rẽ:";
+    }
+
+    function updateKeysUI() {
+      document.getElementById("kW").classList.toggle("active", Boolean(keys.KeyW || keys.ArrowUp));
+      document.getElementById("kA").classList.toggle("active", Boolean(keys.KeyA || keys.ArrowLeft));
+      document.getElementById("kS").classList.toggle("active", Boolean(keys.KeyS || keys.ArrowDown));
+      document.getElementById("kD").classList.toggle("active", Boolean(keys.KeyD || keys.ArrowRight));
+      document.getElementById("kR").classList.toggle("active", Boolean(keys.KeyR));
+      document.getElementById("kSpace").classList.toggle("active", Boolean(keys.Space));
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Escape") { if (isEating) { standUpFromEating(); return; } if (shopModal.classList.contains("show")) { btnSkipShop.click(); return; } }
+      if (shopModal.classList.contains("show")) { if (e.key === "1") btnBuyTakeaway.click(); if (e.key === "2") btnSitEat.click(); }
+      if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) e.preventDefault();
+      keys[e.code] = true; updateKeysUI();
+      if (e.code === "KeyQ") setTurnChoice(-1);
+      if (e.code === "KeyE") setTurnChoice(1);
+      if (e.code === "KeyR" && !e.repeat) tryUTurn();
+      if (e.code === "Space" && state.gameOver) resetGame();
+    });
+    window.addEventListener("keyup", (e) => { keys[e.code] = false; updateKeysUI(); });
+    document.getElementById("uturnBtn").onclick = tryUTurn;
+    document.getElementById("restartBtn").onclick = resetGame;
+    document.getElementById("retryBtn").onclick = resetGame;
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, clock.getDelta());
+
+      clouds.forEach((c) => { c.mesh.position.x += c.speed * dt; if (c.mesh.position.x > 180) c.mesh.position.x = -180; });
+
+      signalClock += dt;
+      if (signalClock >= signalDuration) {
+        if (signalPhase === "green") signalPhase = "yellow";
+        else if (signalPhase === "yellow") {
+          signalPhase = "red";
+          crossWalkers.forEach((cw) => { cw.crossing = true; cw.targetX = -cw.baseX; cw.dir = cw.targetX > cw.mesh.position.x ? 1 : -1; });
+        } else signalPhase = "green";
+        signalClock = 0; signalDuration = signalPhase === "yellow" ? 2.5 : 7;
+      }
+      updateSignalColors();
+      if (policeArm) policeArm.rotation.z = signalPhase === "red" ? -0.9 + Math.sin(performance.now() * 0.01) * 0.25 : -0.2;
+
+      shopVisitors.forEach((v) => {
+        v.phase += dt * v.speed;
+        const prevX = v.mesh.position.x;
+        v.mesh.position.x = v.outerX + (v.innerX - v.outerX) * ((Math.sin(v.phase) + 1) / 2);
+        v.legL.rotation.x = Math.sin(v.phase * 6) * 0.35; v.legR.rotation.x = -Math.sin(v.phase * 6) * 0.35;
+        if (v.mesh.position.x > prevX) v.mesh.rotation.y = Math.PI / 2;
+        else if (v.mesh.position.x < prevX) v.mesh.rotation.y = -Math.PI / 2;
+      });
+
+      if (!state.gameOver) {
+        const route = ROUTES[state.routeIdx];
+        state.gameMinutes = (state.gameMinutes + dt * 4.0) % 1440;
+        const isNight = updateSkyByTime(state.gameMinutes, camera.position);
+        lampBulbs.forEach((m) => m.color.setHex(isNight ? 0xfde047 : 0x64748b));
+        if (state.invuln > 0) state.invuln -= dt;
+        if (state.hitFlash > 0) { state.hitFlash -= dt; hitFlash.classList.add("show"); } else hitFlash.classList.remove("show");
+
+        if (isEating) {
+          state.speed = 0;
+          camera.position.set(
+            eatOrigin.x + Math.sin(eatYaw) * Math.cos(eatPitch) * eatDist,
+            eatOrigin.y + Math.sin(eatPitch) * eatDist,
+            eatOrigin.z + Math.cos(eatYaw) * Math.cos(eatPitch) * eatDist
+          );
+          camera.lookAt(eatOrigin.x, eatOrigin.y - 0.15, eatOrigin.z);
+        } else {
+          if (state.uturning) {
+            state.uturnProgress += dt * 1.4;
+            const t = Math.min(1, state.uturnProgress);
+            state.uturnAngle = state.uturnStartAngle + (state.uturnTargetAngle - state.uturnStartAngle) * (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+            state.speed = Math.max(4, state.speed * 0.96);
+            if (t >= 1) { state.uturning = false; state.heading = -state.heading; state.lane = -state.lane; }
+          }
+          let targetSpeed = 15;
+          if (keys.KeyW || keys.ArrowUp) targetSpeed = 24;
+          if (keys.KeyS || keys.ArrowDown) targetSpeed = 0;
+          if (!state.uturning) state.speed += (targetSpeed - state.speed) * Math.min(1, dt * 6);
+
+          let steer = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+          state.lane = Math.max(-9.2, Math.min(9.2, state.lane + steer * 8.0 * dt * state.heading));
+
+          const bridgeY = getBridgeElevation(state.s, route.hasBridge);
+          const groundY = bridgeY + (Math.abs(state.lane) > ROAD_HALF_W && bridgeY === 0 ? 0.25 : 0);
+          if (keys.Space && state.hopY === 0) state.vHop = 8.5;
+          if (state.hopY > 0 || state.vHop > 0) { state.hopY += state.vHop * dt; state.vHop -= 24 * dt; if (state.hopY <= 0) { state.hopY = 0; state.vHop = 0; } }
+
+          const ds = state.speed * dt;
+          if (!state.uturning) state.s += ds * state.heading;
+          state.totalDist += ds;
+          if (ds > 0.05) {
+            state.score += Math.floor(ds * 0.35);
+            if (state.score > bestScore) { bestScore = state.score; localStorage.setItem(BEST_KEY, String(bestScore)); }
+          }
+
+          if (state.heading < 0 && state.s <= -CURVE_LEN) enterRoute(state.turnDir < 0 ? route.left : route.right, false);
+          if (!state.checkedLight && state.heading > 0 && state.s > LIGHT_S) {
+            state.checkedLight = true;
+            if (signalPhase === "red" && state.speed > 4 && Math.abs(state.lane) < ROAD_HALF_W) triggerImpact(80, "CSGT tuýt còi: Vượt đèn đỏ! (-80 điểm)", "angry");
+          }
+
+          crossWalkers.forEach((cw) => {
+            if (cw.crossing) {
+              const rush = signalPhase === "green" ? 2.3 : 1.0;
+              cw.phase += dt * 3.5 * rush;
+              cw.legL.rotation.x = Math.sin(cw.phase) * 0.35; cw.legR.rotation.x = -Math.sin(cw.phase) * 0.35;
+              cw.mesh.position.x += cw.dir * cw.walkSpeed * rush * dt;
+              if ((cw.dir > 0 && cw.mesh.position.x >= cw.targetX) || (cw.dir < 0 && cw.mesh.position.x <= cw.targetX)) { cw.mesh.position.x = cw.targetX; cw.baseX = cw.targetX; cw.crossing = false; }
+              if (signalPhase === "red" && Math.abs(state.s - LIGHT_S) < 1.5 && Math.abs(cw.mesh.position.x - state.lane) < 0.9) triggerImpact(50, CROSSWALK_SCOLDS[Math.floor(Math.random() * CROSSWALK_SCOLDS.length)], "angry");
+            }
+          });
+
+          sidewalkPeds.forEach((p) => {
+            if (p.cooldown > 0) p.cooldown -= dt;
+            p.phase += dt * 4.5; p.legL.rotation.x = Math.sin(p.phase) * 0.4; p.legR.rotation.x = -Math.sin(p.phase) * 0.4;
+            p.s += p.dir * 1.4 * dt; if (p.s < 10 || p.s > STRAIGHT_LEN - 10) p.dir *= -1;
+            p.mesh.position.z = -p.s;
+            if (Math.abs(state.s - p.s) < 1.1 && Math.abs(state.lane - p.x) < 0.9 && p.cooldown <= 0 && bridgeY < 0.2) {
+              p.cooldown = 1.2; triggerImpact(30, SIDEWALK_SCOLDS[Math.floor(Math.random() * SIDEWALK_SCOLDS.length)], "angry");
+            }
+          });
+
+          carts.forEach((c) => {
+            if (c.cooldown > 0) c.cooldown -= dt;
+            const distS = Math.abs(state.s - c.s), distX = Math.abs(state.lane - c.x);
+            if (distS < 4.5 && distX < 3.6 && state.speed < 6.5 && c.cooldown <= 0 && bridgeY < 0.2) {
+              activeShopCart = c; const info = SHOP_MENU[c.kind] || SHOP_MENU.hutieu;
+              shopTitle.textContent = info.title; shopDesc.textContent = info.desc + " (Phím 1: Mang đi | Phím 2: Ngồi lại)";
+              shopModal.classList.add("show");
+            } else if (activeShopCart === c && (distS > 6.5 || state.speed > 10)) closeShopModal();
+            if (distS < 1.4 && distX < 1.25 && c.cooldown <= 0 && state.speed >= 6.5 && bridgeY < 0.2) {
+              c.cooldown = 1.3; triggerImpact(35, CART_SCOLDS[c.kind] || CART_SCOLDS.hutieu, "angry");
+            }
+          });
+
+          trees.forEach((tr) => { if (Math.abs(state.s - tr.s) < 1.0 && Math.abs(state.lane - tr.x) < 1.1 && bridgeY < 0.2) triggerImpact(25, "Đụng gốc cây trên lề! (-25 điểm)", "angry"); });
+          if (state.s >= TOTAL_SEG_LEN) { routeHistory.push(state.routeIdx); enterRoute(state.turnDir < 0 ? route.left : route.right, false); }
+
+          const pt = sampleTrack(state.s, state.turnDir);
+          const px = pt.x + Math.cos(pt.yaw) * state.lane;
+          const pz = pt.z - Math.sin(pt.yaw) * state.lane;
+          const viewYaw = pt.yaw + state.uturnAngle;
+
+          state.pedalPhase += state.speed * dt * 0.55;
+          backWheel.rotation.x -= ds * 1.6; frontWheel.rotation.x -= ds * 1.6;
+          legL.position.y = 0.76 + Math.sin(state.pedalPhase) * 0.14;
+          legR.position.y = 0.76 - Math.sin(state.pedalPhase) * 0.14;
+
+          player.position.set(px, groundY + state.hopY, pz);
+          player.rotation.y = viewYaw;
+          player.rotation.z = -steer * 0.16 + (state.uturning ? 0.28 : 0) + (pt.inCurve ? (state.turnDir < 0 ? 0.16 : -0.16) * state.heading : 0);
+
+          let sx = 0, sy = 0;
+          if (state.shakeTime > 0) { state.shakeTime -= dt; sx = (Math.random() - 0.5) * 0.55; sy = (Math.random() - 0.5) * 0.35; }
+          camera.position.set(px + Math.sin(viewYaw) * 5.6 + sx, groundY + 2.95 + sy, pz + Math.cos(viewYaw) * 5.6);
+          camera.lookAt(px - Math.sin(viewYaw) * 11, groundY + 1.35, pz - Math.cos(viewYaw) * 11);
+        }
+
+        entities.forEach((e, idx) => {
+          if (e.cooldown > 0) e.cooldown -= dt;
+          if (e.kind === "food") e.mesh.rotation.y += dt * 2.5;
+          else if (e.kind !== "pothole") {
+            const isRedOrYellow = signalPhase === "red" || signalPhase === "yellow";
+            const stopForward = isRedOrYellow && e.speed > 0 && e.s < LIGHT_S - 4.3 && e.s > LIGHT_S - 22;
+            const stopBackward = isRedOrYellow && e.speed < 0 && e.s > LIGHT_S + 4.3 && e.s < LIGHT_S + 22;
+            if (!stopForward && !stopBackward) {
+              e.s += e.speed * dt;
+              if (e.s > TOTAL_SEG_LEN) e.s = 10;
+              if (e.s < 5) e.s = STRAIGHT_LEN - 10;
+            }
+          }
+          const ep = sampleTrack(Math.max(0, Math.min(TOTAL_SEG_LEN, e.s)), state.turnDir);
+          const ey = getBridgeElevation(e.s, route.hasBridge);
+          e.mesh.position.set(ep.x + Math.cos(ep.yaw) * e.lane, ey + (e.kind === "food" ? 1.05 : e.kind === "pothole" ? 0.04 : 0), ep.z - Math.sin(ep.yaw) * e.lane);
+          e.mesh.rotation.y = ep.yaw + (e.speed < 0 ? Math.PI : 0);
+
+          if (!isEating && Math.abs(state.s - e.s) < (e.kind === "bus" ? 3.2 : 1.5) && Math.abs(state.lane - e.lane) < (e.kind === "bus" ? 1.8 : 1.2)) {
+            if (e.kind === "food") { state.score += e.pts; showToast(e.label, "scold-back"); worldGroup.remove(e.mesh); entities.splice(idx, 1); }
+            else if (e.kind === "pothole" && state.hopY < 0.4 && Math.abs(state.lane) <= ROAD_HALF_W && e.cooldown <= 0) { e.cooldown = 1.0; triggerImpact(15, "Sụp ổ gà! (-15 điểm)", "angry"); }
+            else if (e.kind !== "pothole" && e.cooldown <= 0) {
+              e.cooldown = 1.2;
+              const steer = (keys.KeyA || keys.ArrowLeft ? -1 : 0) + (keys.KeyD || keys.ArrowRight ? 1 : 0);
+              if (Math.abs(steer) > 0 || state.speed > 13.5) triggerImpact(30, "\"Ê chạy ẩu đụng xe tui hả?!\" (-30 điểm)", "angry");
+              else if (state.invuln <= 0) { state.invuln = 0.7; state.shakeTime = 0.2; showToast(MY_SCOLDS[Math.floor(Math.random() * MY_SCOLDS.length)], "scold-back"); }
+            }
+          }
+        });
+
+        if (state.toastTimer > 0) { state.toastTimer -= dt; if (state.toastTimer <= 0) toastEl.classList.remove("show"); }
+        updateHud();
+      }
+      renderer.render(scene, camera);
+    }
+
+    updateSignalColors();
+    resetGame();
+    animate();
+  </script>
+</body>
+</html>
